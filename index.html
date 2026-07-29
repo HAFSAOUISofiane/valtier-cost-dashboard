@@ -84,8 +84,24 @@
   .badge.ok{background:#e7f3ec;color:#3f7d52} .badge.bad{background:#fbeae6;color:#b4503c}
   .prov{font-size:11.5px;color:var(--muted);line-height:1.7}
   .prov b{color:var(--txt)}
+  /* --- tabs & July page --- */
+  .tabs{display:flex;gap:8px;flex-basis:100%;margin-top:4px}
+  .tabs button{background:#2a261e;color:#c9c2b4;border:1px solid #3a342a;border-radius:20px;padding:6px 16px;
+    font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+  .tabs button:hover{color:#fff}
+  .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .page{display:none} .page.on{display:block}
+  .stamp{display:inline-block;background:var(--panel2);border:1px dashed var(--accent);border-radius:7px;
+    padding:8px 14px;font-size:12px;color:var(--accent2);font-weight:700;margin-bottom:16px}
+  .pagetitle{font-family:Georgia,serif;font-size:26px;font-weight:400;letter-spacing:1px;
+    text-transform:uppercase;margin:0 0 8px;color:var(--ink)}
+  .tag.rev{background:#f6e5c4;color:#8a6d1f}
+  .tag.open{background:#e9e3d4;color:#6b6350}
+  .kpi.hot{border-top-color:var(--warn)} .kpi.hot .v{color:var(--warn)}
+  .sublabel{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .flag{color:var(--warn);font-weight:700}
   @media(max-width:820px){.hero,.row2{grid-template-columns:1fr}.kpis,.ops{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr}}
-  @media print{header .htools{display:none}.panel{break-inside:avoid}}
+  @media print{header .htools{display:none}.tabs{display:none}.panel{break-inside:avoid}.page{display:block!important}}
 </style>
 </head>
 <body>
@@ -94,9 +110,14 @@
   <div class="htools"><span id="status">Loading…</span>
     <button class="rl" id="reload">↻ Refresh data</button>
     <button class="gh" onclick="window.print()">Print / PDF</button></div>
+  <nav class="tabs">
+    <button data-tab="model" class="on">Cost intelligence</button>
+    <button data-tab="july">Costs of July</button>
+  </nav>
 </header>
 
 <div class="wrap">
+ <div id="tab-model" class="page on">
   <div id="errbox"></div>
   <div class="verdict" id="verdict">Calculating…</div>
 
@@ -133,6 +154,7 @@
         <option value="24">Starter — €24 / 2,500</option>
         <option value="60">Pro — €60 / 10,000</option>
         <option value="144">Pro — €144 / 50,000</option>
+        <option value="170">Custom Pro — €170 (current, from 4 Aug)</option>
         <option value="800">Business — €800 / 200,000</option>
         <option value="self">Self-hosted (VPS)</option>
       </select></div>
@@ -266,7 +288,9 @@
     <h2>Where every number comes from <span class="tag real">source of truth</span></h2>
     <div class="prov">
       <b>n8n €144 (Pro 50k)</b> — your n8n billing screenshot · <b>executions</b> live via n8n API each refresh (7-day window; older data is pruned so the API tracks recent reality).<br>
-      <b>Mobilia €20/mo</b> — you confirmed.<br>
+      <b>Mobilia €18/mo ex-IVA</b> (€21.78 incl.) — July invoice, 26 Jun → 27 Jul 2026. Supersedes the earlier €20 figure.<br>
+      <b>n8n from 4 Aug 2026</b> — legacy Pro (€60 net / €72.60 charged) is being replaced by <b>Custom Pro ≥ €170/mo</b>;
+      IVA status and execution cap not yet confirmed. See the <b>Costs of July</b> tab.<br>
       <b>OpenAI</b> — your Usage export (cost_2026-06-01_2026-07-01.csv): model gpt-5-mini, June $4.36, Jun 30 $1.76; €/conversation calibrated from the Jun 30 real day.<br>
       <b>WhatsApp</b> — your Meta exports (pmp_metrics.csv, message_metrics.csv): 371 marketing msgs = €20.60 (€0.0555/msg), 514 service msgs free; Jun 30 = €11.68 → €0.039/conversation. Inbound service stays free.<br>
       <b>Leads, AI calls, country mix, msgs/solicitud</b> — parsed live from your “Whatsapp Chat History” sheet each refresh.<br>
@@ -276,8 +300,97 @@
 
   <div class="panel" style="text-align:center">
     <button class="rl" id="reload2">↻ Refresh live data now</button>
-    <div class="hint" style="margin-top:8px">Live: n8n executions/failures, leads, AI calls. Calibrated from real bills: OpenAI €/conversation, WhatsApp €/conversation. Fixed: n8n plan, Mobilia €20.</div>
+    <div class="hint" style="margin-top:8px">Live: n8n executions/failures, leads, AI calls. Calibrated from real bills: OpenAI €/conversation, WhatsApp €/conversation. Fixed: n8n plan, Mobilia €18 ex-IVA.</div>
   </div>
+ </div><!-- /tab-model -->
+
+ <!-- ================== COSTS OF JULY ================== -->
+ <div id="tab-july" class="page">
+   <h1 class="pagetitle">Costs of July</h1>
+   <div class="stamp">✓ Reviewed manually at 23:30, 27 July 2026</div>
+   <p class="hint" style="max-width:900px;margin:0 0 18px">Every real charge recorded against the Valtier automation
+     stack for the July cycle. These are invoices and billing-page figures — nothing here is modelled or projected from
+     the other tab. Where an amount is disputed or unconfirmed it is shown as a <b>range</b> and listed in the review
+     queue below.</p>
+
+   <div class="kpis">
+     <div class="kpi"><div class="k">July total — charged</div><div class="v" id="jl_now">—</div>
+       <div class="s" id="jl_now_s"></div></div>
+     <div class="kpi"><div class="k">Confirmed</div><div class="v" id="jl_firm">—</div>
+       <div class="s" id="jl_firm_s"></div></div>
+     <div class="kpi hot"><div class="k">Under review</div><div class="v" id="jl_review">—</div>
+       <div class="s" id="jl_review_s"></div></div>
+     <div class="kpi"><div class="k">Next payment due</div><div class="v" id="jl_due">—</div>
+       <div class="s" id="jl_due_s"></div></div>
+   </div>
+
+   <div class="panel acc">
+     <h2>Line by line — July cycle <span class="tag real">real invoices</span></h2>
+     <table>
+       <thead><tr><th>Service</th><th>Billing period (cost range)</th><th>Days</th>
+         <th>Net €</th><th>Charged €</th><th>€ / day</th><th>Next payment</th></tr></thead>
+       <tbody id="jl_table"></tbody>
+     </table>
+   </div>
+
+   <div class="row2">
+     <div class="panel">
+       <h2>Share of July spend</h2>
+       <div class="chartbox" style="height:230px"><canvas id="jlChart"></canvas></div>
+       <div class="hint" style="margin-top:8px">Plotted at the <b>lower bound</b> of each line (Meta at €26.86,
+         its billing-page figure).</div>
+     </div>
+     <div class="panel">
+       <h2>Next cycle outlook</h2>
+       <div class="ops" style="grid-template-columns:1fr">
+         <div class="opbox"><div class="n" id="jl_next">—</div><div class="l">Projected — next cycle</div></div>
+         <div class="opbox" style="border-color:var(--warn);background:#fbeae6">
+           <div class="n" id="jl_delta" style="color:var(--warn)">—</div>
+           <div class="l" id="jl_delta_s">Change vs July</div></div>
+       </div>
+       <div class="note"><b>What drives the jump:</b> n8n moves to Custom Pro on 4 Aug
+         (€72.60 → €170.00–€205.70 incl. IVA), and OpenAI's partial July period is normalised to a full 31-day month.</div>
+     </div>
+   </div>
+
+   <div class="panel">
+     <h2>Payment calendar <span class="tag assume">upcoming</span></h2>
+     <table>
+       <thead><tr><th>Date</th><th>Service</th><th>Amount €</th><th>In</th><th>Note</th></tr></thead>
+       <tbody id="jl_cal"></tbody>
+     </table>
+   </div>
+
+   <div class="panel" style="border-color:var(--warn)">
+     <h2 style="color:var(--warn)">Review queue — unresolved</h2>
+     <table>
+       <thead><tr><th>Service</th><th>Amount in question</th><th>What needs checking</th></tr></thead>
+       <tbody id="jl_queue"></tbody>
+     </table>
+   </div>
+
+   <div class="panel">
+     <h2>Notes &amp; assumptions <span class="tag real">source of truth</span></h2>
+     <div class="prov">
+       <b>OpenAI — Solicitudes AI · €232.26.</b> Covers <b>4 Jul → 27 Jul 2026</b> (23 days) and the period was
+       <b>still open</b> at review time, so it is not a full month. Amount as charged; no separate VAT line on the
+       invoice. Scope is the Solicitudes AI workflow only.<br>
+       <b>n8n Cloud — Pro (legacy) · €60.00 net → €72.60 charged</b> (21% IVA), covering <b>4 Jul → 4 Aug 2026</b>,
+       renewing <b>4 Aug 2026</b>. The account moved Pro → Max Pro → <b>Custom Pro</b>, so from that renewal the cost is
+       expected to be <b>≥ €170 / month</b>. <span class="flag">⚠ IVA status of the €170 is unconfirmed</span> —
+       €170 if it already includes IVA, €205.70 if it is net. Both bounds are carried through. Execution cap of the
+       Custom Pro tier is also unconfirmed.<br>
+       <b>Mobilia API · €18.00 net → €21.78 charged</b> (21% IVA), covering <b>26 Jun → 27 Jul 2026</b>, next payment
+       <b>27 Aug 2026</b>. This corrects the earlier €20/mo figure used on the Cost intelligence tab.<br>
+       <b>Meta — WhatsApp Business · €26.86 – €96.55.</b> <span class="flag">⚠ Unresolved.</span> €96.55 was an earlier
+       estimate; Meta's payment page shows <b>€26.86 due</b>, treated as the working figure. It is not confirmed
+       whether this has been paid, how it is billed, or whether Valtier is billed at all. July cycle dates are
+       <b>assumed</b> to be the calendar month.<br>
+       <b>Reading the totals:</b> "Charged" is the real amount including IVA where the invoice applies it (21% ES).
+       The Cost intelligence tab models in <i>ex-IVA</i> figures and adds IVA separately — the two are not additive.
+     </div>
+   </div>
+ </div><!-- /tab-july -->
 </div>
 
 <script>
@@ -289,7 +402,8 @@ const COL={ai:'#b8924f',wa:'#2f3a36',n8n:'#9c7a3c',mob:'#cbbfa4'};
 const N8N='mcp__a1f66958-d0aa-40d9-aa38-fec71a377ac6__search_executions';
 const GD='mcp__66c83926-56ad-40a9-a044-32e5ea51a946__read_file_content';
 const SHEET='1DYo_vjtkWOQgm9_TmcK4jf0ZR_pYgkkJZELujNDMn-M';
-const IVA=0.21, MOBILIA=20, FX=0.92;
+// Mobilia corrected from €20 to €18 ex-IVA (→ €21.78 incl.) per the July invoice.
+const IVA=0.21, MOBILIA=18, FX=0.92;
 const TIERS=[{p:24,e:2500,n:'Starter'},{p:60,e:10000,n:'Pro 10k'},{p:144,e:50000,n:'Pro 50k'},{p:800,e:200000,n:'Business'}];
 const WFS=[{id:'vJGRi1ep7wY4qNFV',n:'Whatsapp solicitudes'},{id:'WMe4MpTa269OzJ1B',n:'Chat History → Google Doc'},
   {id:'nt5LAvCW6I9AkT0z',n:'48h Sin Respuesta'},{id:'ZEX3LvgGlcD1Manx',n:'Dashboard Metrics (5 min)'},
@@ -483,6 +597,117 @@ function render(){
   } else { fcChart.data=fd; fcChart.update(); }
 }
 
+/* ================= COSTS OF JULY — recorded invoices =================
+   Real invoiced / billing-page amounts, reviewed manually 23:30 27 Jul 2026.
+   Edit ACTUALS when a bill lands: the table, calendar, chart, review queue
+   and every total on the July tab recompute from it. */
+const DAY_MS=864e5, CYCLE_DAYS=31;
+const ACTUALS=[
+  {name:'OpenAI API — Solicitudes AI', color:COL.ai,
+   start:'2026-07-04', end:'2026-07-27', net:null, charged:232.26, open:true,
+   nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:null, nextHi:null,
+   note:'Partial period (23 d), still accruing'},
+  {name:'n8n Cloud — Pro (legacy)', color:COL.n8n,
+   start:'2026-07-04', end:'2026-08-04', net:60.00, charged:72.60, open:false,
+   nextPay:'2026-08-04', nextPayLabel:'Renewal', nextName:'n8n Cloud — Custom Pro',
+   nextLo:170.00, nextHi:170*(1+IVA), note:'Upgrading to Custom Pro at renewal'},
+  {name:'Mobilia API', color:COL.mob,
+   start:'2026-06-26', end:'2026-07-27', net:18.00, charged:21.78, open:false,
+   nextPay:'2026-08-27', nextPayLabel:'Renewal', nextLo:21.78, nextHi:21.78,
+   note:'Flat monthly fee · corrects the earlier €20 figure'},
+  {name:'Meta — WhatsApp Business', color:COL.wa,
+   start:'2026-07-01', end:'2026-07-27', periodAssumed:true,
+   net:null, charged:26.86, chargedHi:96.55, unconfirmed:true, open:true,
+   nextPay:null, nextPayLabel:'Not confirmed', nextLo:26.86, nextHi:96.55,
+   note:'Meta billing page shows €26.86 due · €96.55 was an earlier estimate',
+   review:'Unclear whether this has been paid, how it is billed, or which figure is real. The €26.86 on Meta\'s '
+        +'payment page is the working number; €96.55 is the upper bound. Action: Meta Business Manager → Billing '
+        +'&amp; payments — confirm payment method, status and the real cycle dates.'}
+];
+const jd=s=>new Date(s+'T00:00:00');
+const jdays=(a,b)=>Math.round((jd(b)-jd(a))/DAY_MS);
+const jfmt=s=>jd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const jfmtS=s=>jd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const jIn=s=>Math.ceil((jd(s)-new Date())/DAY_MS);
+const cLo=r=>r.charged, cHi=r=>r.chargedHi!=null?r.chargedHi:r.charged;
+const rng=(lo,hi)=>Math.abs(hi-lo)<0.01?eur2(lo):eur2(lo)+' – '+eur2(hi);
+const proj=r=>r.nextLo!=null?{lo:r.nextLo,hi:r.nextHi}
+  :{lo:r.charged/jdays(r.start,r.end)*CYCLE_DAYS, hi:r.charged/jdays(r.start,r.end)*CYCLE_DAYS};
+let jlChart;
+
+function renderJuly(){
+  const t=ACTUALS.reduce((a,r)=>{const p=proj(r);
+    a.nowLo+=cLo(r); a.nowHi+=cHi(r); a.nextLo+=p.lo; a.nextHi+=p.hi; a.net+=r.net||0;
+    if(r.unconfirmed){a.revLo+=cLo(r);a.revHi+=cHi(r);} else {a.firmLo+=cLo(r);a.firmHi+=cHi(r);}
+    return a;},{nowLo:0,nowHi:0,nextLo:0,nextHi:0,net:0,firmLo:0,firmHi:0,revLo:0,revHi:0});
+
+  $('jl_table').innerHTML=ACTUALS.map(r=>{
+    const n=jdays(r.start,r.end);
+    const tag=r.unconfirmed?'<span class="tag rev">needs review</span>'
+      :r.open?'<span class="tag open">open</span>'
+      :r.nextLo>r.charged?'<span class="tag assume">rising</span>':'<span class="tag live">flat</span>';
+    const per=jfmtS(r.start)+' → '+jfmt(r.end)
+      +(r.periodAssumed?'<div class="sublabel" style="color:var(--warn)">cycle dates assumed</div>':'');
+    const nx=r.nextPay?'<b>'+jfmt(r.nextPay)+'</b><div class="sublabel">'+r.nextPayLabel+'</div>'
+      :'<span style="color:var(--muted)">not fixed</span><div class="sublabel">'+r.nextPayLabel+'</div>';
+    return '<tr><td><span class="dot" style="background:'+r.color+'"></span>'+r.name+' '+tag
+      +'<div class="sublabel" style="margin-left:17px">'+r.note+'</div></td>'
+      +'<td>'+per+'</td><td>'+n+'</td>'
+      +'<td>'+(r.net!=null?eur2(r.net):'<span style="color:var(--muted)">n/a</span>')+'</td>'
+      +'<td><b>'+rng(cLo(r),cHi(r))+'</b></td><td>'+rng(cLo(r)/n,cHi(r)/n)+'</td><td>'+nx+'</td></tr>';
+  }).join('')
+  +'<tr class="grand"><td>TOTAL — JULY CYCLE</td><td></td><td></td><td>'+eur2(t.net)+' net known</td>'
+  +'<td class="accent">'+rng(t.nowLo,t.nowHi)+'</td><td></td><td></td></tr>';
+
+  $('jl_now').textContent=rng(t.nowLo,t.nowHi);
+  $('jl_now_s').textContent='OpenAI + n8n + Mobilia + Meta · as charged';
+  $('jl_firm').textContent=rng(t.firmLo,t.firmHi);
+  $('jl_firm_s').textContent='Invoiced and accounted for';
+  $('jl_review').textContent=rng(t.revLo,t.revHi);
+  $('jl_review_s').textContent=ACTUALS.filter(r=>r.unconfirmed).length+' line(s) unresolved';
+  $('jl_next').textContent=rng(t.nextLo,t.nextHi);
+  const dLo=t.nextLo-t.nowLo, dHi=t.nextHi-t.nowHi;
+  $('jl_delta').textContent='+'+rng(dLo,dHi);
+  $('jl_delta_s').textContent='Change vs July · +'+(dLo/t.nowLo*100).toFixed(0)+'% to +'+(dHi/t.nowHi*100).toFixed(0)+'%';
+
+  const dated=ACTUALS.filter(r=>r.nextPay).sort((a,b)=>jd(a.nextPay)-jd(b.nextPay));
+  if(dated[0]){ $('jl_due').textContent=jfmt(dated[0].nextPay);
+    $('jl_due_s').textContent=dated[0].name.split('—')[0].trim()+' · in '+jIn(dated[0].nextPay)+' days'; }
+  $('jl_cal').innerHTML=dated.map(r=>{const p=proj(r);
+    return '<tr><td><b>'+jfmt(r.nextPay)+'</b></td><td><span class="dot" style="background:'+r.color+'"></span>'
+      +(r.nextName||r.name)+'</td><td>'+rng(p.lo,p.hi)+'</td><td>'+jIn(r.nextPay)+' d</td>'
+      +'<td style="text-align:left;color:var(--muted)">'+r.nextPayLabel+' · '+r.note+'</td></tr>';}).join('')
+  +ACTUALS.filter(r=>!r.nextPay).map(r=>{const p=proj(r);
+    return '<tr><td><span style="color:var(--muted)">no fixed date</span></td>'
+      +'<td><span class="dot" style="background:'+r.color+'"></span>'+r.name+'</td>'
+      +'<td>'+rng(p.lo,p.hi)+'</td><td>—</td><td style="text-align:left;color:var(--muted)">'+r.nextPayLabel+' · '
+      +(r.unconfirmed?'billing cycle not confirmed':'projected at current run-rate')+'</td></tr>';}).join('');
+
+  const q=ACTUALS.filter(r=>r.review);
+  $('jl_queue').innerHTML=q.length?q.map(r=>'<tr><td><span class="dot" style="background:'+r.color+'"></span><b>'
+    +r.name+'</b></td><td>'+rng(cLo(r),cHi(r))+'</td><td style="text-align:left">'+r.review+'</td></tr>').join('')
+    :'<tr><td colspan="3" style="text-align:left;color:var(--muted)">Nothing outstanding.</td></tr>';
+
+  const jdata={labels:ACTUALS.map(r=>r.name.split('—')[0].trim()),
+    datasets:[{data:ACTUALS.map(cLo),backgroundColor:ACTUALS.map(r=>r.color),borderColor:'#fff',borderWidth:2}]};
+  if(!jlChart){ jlChart=new Chart($('jlChart'),{type:'doughnut',data:jdata,
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'bottom',labels:{color:'#1f1d1a',font:{size:11},padding:10}},
+        tooltip:{callbacks:{label:c=>c.label+': '+eur2(c.raw)}}}}});
+  } else { jlChart.data=jdata; jlChart.update(); }
+}
+
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  const t=b.dataset.tab;
+  $('tab-model').classList.toggle('on',t==='model');
+  $('tab-july').classList.toggle('on',t==='july');
+  // charts laid out while hidden render at 0px — resize once visible
+  if(t==='july'&&jlChart) jlChart.resize();
+  if(t==='model') [pie,juneChart,waChart,fcChart].forEach(c=>c&&c.resize());
+  window.scrollTo(0,0);
+}));
+
 $('iva_off').onclick=()=>{showIva=false;$('iva_off').classList.add('on');$('iva_on').classList.remove('on');render();};
 $('iva_on').onclick=()=>{showIva=true;$('iva_on').classList.add('on');$('iva_off').classList.remove('on');render();};
 $('cal_btn').onclick=()=>{ const u=+$('cal_usd').value, cv=+$('cal_conv').value;
@@ -495,7 +720,7 @@ function savePrefs(){ const p={}; KEYS.forEach(k=>{ if($(k))p[k]=$(k).value; });
 
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{savePrefs();render();}));
 $('reload').addEventListener('click',loadLive); $('reload2').addEventListener('click',loadLive);
-loadPrefs(); render(); loadLive();
+loadPrefs(); render(); renderJuly(); loadLive();
 </script>
 </body>
 </html>
