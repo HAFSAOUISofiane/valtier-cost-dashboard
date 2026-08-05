@@ -307,11 +307,11 @@
  <!-- ================== COSTS OF JULY ================== -->
  <div id="tab-july" class="page">
    <h1 class="pagetitle">Costs of July</h1>
-   <div class="stamp">✓ Reviewed manually at 23:30, 27 July 2026</div>
+   <div class="stamp">✓ Reviewed manually 23:30, 27 Jul 2026 · updated 5 Aug 2026 — cycle 4 Jul → 4 Aug now closed</div>
    <p class="hint" style="max-width:900px;margin:0 0 18px">Every real charge recorded against the Valtier automation
-     stack for the July cycle. These are invoices and billing-page figures — nothing here is modelled or projected from
-     the other tab. Where an amount is disputed or unconfirmed it is shown as a <b>range</b> and listed in the review
-     queue below.</p>
+     stack for the <b>4 July → 4 August 2026</b> cycle. These are invoices and billing-page figures — nothing here is
+     modelled or projected from the other tab. All four lines are now <b>confirmed</b>; the only remaining range is the
+     forward projection for n8n Custom Pro, whose IVA status is still unconfirmed.</p>
 
    <div class="kpis">
      <div class="kpi"><div class="k">July total — charged</div><div class="v" id="jl_now">—</div>
@@ -337,8 +337,8 @@
      <div class="panel">
        <h2>Share of July spend</h2>
        <div class="chartbox" style="height:230px"><canvas id="jlChart"></canvas></div>
-       <div class="hint" style="margin-top:8px">Plotted at the <b>lower bound</b> of each line (Meta at €26.86,
-         its billing-page figure).</div>
+       <div class="hint" style="margin-top:8px">All four lines are confirmed invoiced amounts for
+         4 Jul → 4 Aug 2026. OpenAI shown in EUR at the 0.92 USD→EUR rate.</div>
      </div>
      <div class="panel">
        <h2>Next cycle outlook</h2>
@@ -348,8 +348,9 @@
            <div class="n" id="jl_delta" style="color:var(--warn)">—</div>
            <div class="l" id="jl_delta_s">Change vs July</div></div>
        </div>
-       <div class="note"><b>What drives the jump:</b> n8n moves to Custom Pro on 4 Aug
-         (€72.60 → €170.00–€205.70 incl. IVA), and OpenAI's partial July period is normalised to a full 31-day month.</div>
+       <div class="note"><b>What drives the jump:</b> n8n's move to Custom Pro, which took effect at the 4 Aug
+         renewal (€72.60 → €170.00–€205.70). OpenAI, Meta and Mobilia are assumed flat at their July levels —
+         OpenAI in particular is usage-based, so it will move with volume.</div>
      </div>
    </div>
 
@@ -372,9 +373,10 @@
    <div class="panel">
      <h2>Notes &amp; assumptions <span class="tag real">source of truth</span></h2>
      <div class="prov">
-       <b>OpenAI — Solicitudes AI · €232.26.</b> Covers <b>4 Jul → 27 Jul 2026</b> (23 days) and the period was
-       <b>still open</b> at review time, so it is not a full month. Amount as charged; no separate VAT line on the
-       invoice. Scope is the Solicitudes AI workflow only.<br>
+       <b>OpenAI — Solicitudes AI · $243.19 → €223.73.</b> Covers the full <b>4 Jul → 4 Aug 2026</b> cycle (31 days),
+       now <b>closed</b>. OpenAI bills in USD; converted at the dashboard's <b>0.92 USD→EUR</b> assumption, so the euro
+       figure moves if the rate does — the invoice itself is $243.19. No separate VAT line (EU B2B reverse charge).
+       Scope is the Solicitudes AI workflow only. Supersedes the earlier €232.26 partial-period figure.<br>
        <b>n8n Cloud — Pro (legacy) · €60.00 net → €72.60 charged</b> (21% IVA), covering <b>4 Jul → 4 Aug 2026</b>,
        renewing <b>4 Aug 2026</b>. The account moved Pro → Max Pro → <b>Custom Pro</b>, so from that renewal the cost is
        expected to be <b>≥ €170 / month</b>. <span class="flag">⚠ IVA status of the €170 is unconfirmed</span> —
@@ -382,10 +384,11 @@
        Custom Pro tier is also unconfirmed.<br>
        <b>Mobilia API · €18.00 net → €21.78 charged</b> (21% IVA), covering <b>26 Jun → 27 Jul 2026</b>, next payment
        <b>27 Aug 2026</b>. This corrects the earlier €20/mo figure used on the Cost intelligence tab.<br>
-       <b>Meta — WhatsApp Business · €26.86 – €96.55.</b> <span class="flag">⚠ Unresolved.</span> €96.55 was an earlier
-       estimate; Meta's payment page shows <b>€26.86 due</b>, treated as the working figure. It is not confirmed
-       whether this has been paid, how it is billed, or whether Valtier is billed at all. July cycle dates are
-       <b>assumed</b> to be the calendar month.<br>
+       <b>Meta — WhatsApp Business · €23.83.</b> <span style="color:var(--ok);font-weight:700">Resolved.</span>
+       Confirmed for <b>4 Jul → 4 Aug 2026</b>, superseding both the €96.55 estimate and the €26.86 billing-page
+       figure. Worth noting the cost model on the other tab independently lands near this number, which supports it.
+       The open question of <i>how</i> Meta bills this and whether payment is automatic was not part of this update —
+       if that still matters, it needs a separate check in Meta Business Manager.<br>
        <b>Reading the totals:</b> "Charged" is the real amount including IVA where the invoice applies it (21% ES).
        The Cost intelligence tab models in <i>ex-IVA</i> figures and adds IVA separately — the two are not additive.
      </div>
@@ -604,25 +607,21 @@ function render(){
 const DAY_MS=864e5, CYCLE_DAYS=31;
 const ACTUALS=[
   {name:'OpenAI API — Solicitudes AI', color:COL.ai,
-   start:'2026-07-04', end:'2026-07-27', net:null, charged:232.26, open:true,
-   nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:null, nextHi:null,
-   note:'Partial period (23 d), still accruing'},
+   start:'2026-07-04', end:'2026-08-04', net:null, charged:243.19*FX, usd:243.19, open:false,
+   nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:243.19*FX, nextHi:243.19*FX,
+   note:'$243.19 billed · converted at '+FX+' USD→EUR · full 31-day cycle'},
   {name:'n8n Cloud — Pro (legacy)', color:COL.n8n,
    start:'2026-07-04', end:'2026-08-04', net:60.00, charged:72.60, open:false,
-   nextPay:'2026-08-04', nextPayLabel:'Renewal', nextName:'n8n Cloud — Custom Pro',
-   nextLo:170.00, nextHi:170*(1+IVA), note:'Upgrading to Custom Pro at renewal'},
+   nextPay:'2026-09-04', nextPayLabel:'Renewal', nextName:'n8n Cloud — Custom Pro',
+   nextLo:170.00, nextHi:170*(1+IVA), note:'Custom Pro took effect at the 4 Aug renewal'},
   {name:'Mobilia API', color:COL.mob,
    start:'2026-06-26', end:'2026-07-27', net:18.00, charged:21.78, open:false,
    nextPay:'2026-08-27', nextPayLabel:'Renewal', nextLo:21.78, nextHi:21.78,
    note:'Flat monthly fee · corrects the earlier €20 figure'},
   {name:'Meta — WhatsApp Business', color:COL.wa,
-   start:'2026-07-01', end:'2026-07-27', periodAssumed:true,
-   net:null, charged:26.86, chargedHi:96.55, unconfirmed:true, open:true,
-   nextPay:null, nextPayLabel:'Not confirmed', nextLo:26.86, nextHi:96.55,
-   note:'Meta billing page shows €26.86 due · €96.55 was an earlier estimate',
-   review:'Unclear whether this has been paid, how it is billed, or which figure is real. The €26.86 on Meta\'s '
-        +'payment page is the working number; €96.55 is the upper bound. Action: Meta Business Manager → Billing '
-        +'&amp; payments — confirm payment method, status and the real cycle dates.'}
+   start:'2026-07-04', end:'2026-08-04', net:null, charged:23.83, open:false,
+   nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:23.83, nextHi:23.83,
+   note:'Confirmed €23.83 · supersedes the earlier €26.86 / €96.55 figures'}
 ];
 const jd=s=>new Date(s+'T00:00:00');
 const jdays=(a,b)=>Math.round((jd(b)-jd(a))/DAY_MS);
