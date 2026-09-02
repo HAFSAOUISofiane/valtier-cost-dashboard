@@ -112,7 +112,7 @@
     <button class="gh" onclick="window.print()">Print / PDF</button></div>
   <nav class="tabs">
     <button data-tab="model" class="on">Cost intelligence</button>
-    <button data-tab="july">Costs of July</button>
+    <button data-tab="july">Monthly costs</button>
   </nav>
 </header>
 
@@ -306,15 +306,19 @@
 
  <!-- ================== COSTS OF JULY ================== -->
  <div id="tab-july" class="page">
-   <h1 class="pagetitle">Costs of July</h1>
-   <div class="stamp">✓ Reviewed manually 23:30, 27 Jul 2026 · updated 5 Aug 2026 — cycle 4 Jul → 4 Aug now closed</div>
+   <h1 class="pagetitle" id="jl_title">Costs of —</h1>
+   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+     <label class="hint" style="margin:0;font-weight:700">Billing month</label>
+     <select id="jl_month"></select>
+     <span class="stamp" id="jl_stamp" style="margin:0"></span>
+   </div>
    <p class="hint" style="max-width:900px;margin:0 0 18px">Every real charge recorded against the Valtier automation
-     stack for the <b>4 July → 4 August 2026</b> cycle. These are invoices and billing-page figures — nothing here is
-     modelled or projected from the other tab. All four lines are now <b>confirmed</b>; the only remaining range is the
-     forward projection for n8n Custom Pro, whose IVA status is still unconfirmed.</p>
+     stack, one billing cycle at a time. These are invoices and billing-page figures — nothing here is modelled or
+     projected from the other tab. Amounts that are disputed or unconfirmed are shown as a <b>range</b> and listed in
+     the review queue below.</p>
 
    <div class="kpis">
-     <div class="kpi"><div class="k">July total — charged</div><div class="v" id="jl_now">—</div>
+     <div class="kpi"><div class="k">Month total — charged</div><div class="v" id="jl_now">—</div>
        <div class="s" id="jl_now_s"></div></div>
      <div class="kpi"><div class="k">Confirmed</div><div class="v" id="jl_firm">—</div>
        <div class="s" id="jl_firm_s"></div></div>
@@ -337,8 +341,7 @@
      <div class="panel">
        <h2>Share of July spend</h2>
        <div class="chartbox" style="height:230px"><canvas id="jlChart"></canvas></div>
-       <div class="hint" style="margin-top:8px">All four lines are confirmed invoiced amounts for
-         4 Jul → 4 Aug 2026. OpenAI shown in EUR at the 0.92 USD→EUR rate.</div>
+       <div class="hint" style="margin-top:8px" id="jl_chart_note"></div>
      </div>
      <div class="panel">
        <h2>Next cycle outlook</h2>
@@ -352,6 +355,15 @@
          renewal (€72.60 → €170.00–€205.70). OpenAI, Meta and Mobilia are assumed flat at their July levels —
          OpenAI in particular is usage-based, so it will move with volume.</div>
      </div>
+   </div>
+
+   <div class="panel">
+     <h2>Month over month <span class="tag real">recorded</span></h2>
+     <table>
+       <thead><tr><th>Service</th><th>July 2026</th><th>August 2026</th><th>Change</th></tr></thead>
+       <tbody id="jl_mom"></tbody>
+     </table>
+     <div class="note" id="jl_mom_note"></div>
    </div>
 
    <div class="panel">
@@ -605,36 +617,83 @@ function render(){
    Edit ACTUALS when a bill lands: the table, calendar, chart, review queue
    and every total on the July tab recompute from it. */
 const DAY_MS=864e5, CYCLE_DAYS=31;
-const ACTUALS=[
-  {name:'OpenAI API — Solicitudes AI', color:COL.ai,
-   start:'2026-07-04', end:'2026-08-04', net:null, charged:243.19*FX, usd:243.19, open:false,
-   nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:243.19*FX, nextHi:243.19*FX,
-   note:'$243.19 billed · converted at '+FX+' USD→EUR · full 31-day cycle'},
-  {name:'n8n Cloud — Pro (legacy)', color:COL.n8n,
-   start:'2026-07-04', end:'2026-08-04', net:60.00, charged:72.60, open:false,
-   nextPay:'2026-09-04', nextPayLabel:'Renewal', nextName:'n8n Cloud — Custom Pro',
-   nextLo:170.00, nextHi:170*(1+IVA), note:'Custom Pro took effect at the 4 Aug renewal'},
-  {name:'Mobilia API', color:COL.mob,
-   start:'2026-06-26', end:'2026-07-27', net:18.00, charged:21.78, open:false,
-   nextPay:'2026-08-27', nextPayLabel:'Renewal', nextLo:21.78, nextHi:21.78,
-   note:'Flat monthly fee · corrects the earlier €20 figure'},
-  {name:'Meta — WhatsApp Business', color:COL.wa,
-   start:'2026-07-04', end:'2026-08-04', net:null, charged:23.83, open:false,
-   nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:23.83, nextHi:23.83,
-   note:'Confirmed €23.83 · supersedes the earlier €26.86 / €96.55 figures'}
-];
+
+/* One entry per billing month, newest first. To log a new month, add a key
+   here — the selector, tables, chart, calendar, review queue and the
+   month-over-month comparison all derive from it. */
+const MONTHS={
+ '2026-08':{label:'August 2026', range:'4 Aug \u2192 4 Sep 2026',
+   stamp:'Recorded 2 Sep 2026 \u00b7 cycle 4 Aug \u2192 4 Sep closes in 2 days',
+   lines:[
+    {name:'OpenAI API \u2014 Solicitudes AI', color:COL.ai,
+     start:'2026-08-04', end:'2026-09-04', net:null, charged:47.23*FX, usd:47.23, open:false,
+     nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:47.23*FX, nextHi:47.23*FX,
+     note:'$47.23 billed \u00b7 converted at '+FX+' USD\u2192EUR \u00b7 down 81% from July'},
+    {name:'n8n Cloud \u2014 Custom Pro', color:COL.n8n,
+     start:'2026-08-04', end:'2026-09-04', net:210.54/(1+IVA), charged:210.54, open:false,
+     nextPay:'2026-09-04', nextPayLabel:'Renewal', nextLo:210.54, nextHi:210.54,
+     note:'First full Custom Pro cycle \u00b7 \u20ac174.00 net + 21% IVA'},
+    {name:'Mobilia API', color:COL.mob,
+     start:'2026-07-27', end:'2026-08-27', net:18.00, charged:21.78, open:false,
+     nextPay:'2026-09-27', nextPayLabel:'Renewal', nextLo:21.78, nextHi:21.78,
+     note:'Flat monthly fee \u00b7 unchanged'},
+    {name:'Meta \u2014 WhatsApp Business', color:COL.wa,
+     start:'2026-08-04', end:'2026-09-04', net:null, charged:6.69, chargedHi:203.79,
+     unconfirmed:true, open:false,
+     nextPay:null, nextPayLabel:'Not confirmed', nextLo:6.69, nextHi:203.79,
+     note:'Payments section shows \u20ac6.69 \u00b7 message pricing shows \u20ac203.79',
+     review:'The two Meta screens disagree by \u20ac197. The payments section shows \u20ac6.69 due; the WhatsApp '
+          +'message-pricing view shows \u20ac203.79, which you noted is not synced with the payments section. '
+          +'One of them is wrong, or they measure different things (amount currently payable vs. total message '
+          +'value accrued). Action: in Meta Business Manager open Billing \u2192 Payment activity and read the '
+          +'issued invoice for 4 Aug \u2192 4 Sep \u2014 the invoice, not either dashboard tile, is authoritative. '
+          +'Until then both figures are carried as the bounds.'}
+  ]},
+ '2026-07':{label:'July 2026', range:'4 Jul \u2192 4 Aug 2026',
+   stamp:'Reviewed manually 23:30, 27 Jul 2026 \u00b7 cycle closed, all lines confirmed',
+   lines:[
+    {name:'OpenAI API \u2014 Solicitudes AI', color:COL.ai,
+     start:'2026-07-04', end:'2026-08-04', net:null, charged:243.19*FX, usd:243.19, open:false,
+     nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:243.19*FX, nextHi:243.19*FX,
+     note:'$243.19 billed \u00b7 converted at '+FX+' USD\u2192EUR \u00b7 full 31-day cycle'},
+    {name:'n8n Cloud \u2014 Pro (legacy)', color:COL.n8n,
+     start:'2026-07-04', end:'2026-08-04', net:60.00, charged:72.60, open:false,
+     nextPay:'2026-09-04', nextPayLabel:'Renewal', nextName:'n8n Cloud \u2014 Custom Pro',
+     nextLo:210.54, nextHi:210.54, note:'Last legacy Pro cycle \u00b7 Custom Pro took effect 4 Aug'},
+    {name:'Mobilia API', color:COL.mob,
+     start:'2026-06-26', end:'2026-07-27', net:18.00, charged:21.78, open:false,
+     nextPay:'2026-08-27', nextPayLabel:'Renewal', nextLo:21.78, nextHi:21.78,
+     note:'Flat monthly fee \u00b7 corrects the earlier \u20ac20 figure'},
+    {name:'Meta \u2014 WhatsApp Business', color:COL.wa,
+     start:'2026-07-04', end:'2026-08-04', net:null, charged:23.83, open:false,
+     nextPay:null, nextPayLabel:'Monthly, in arrears', nextLo:23.83, nextHi:23.83,
+     note:'Confirmed \u20ac23.83 \u00b7 supersedes the earlier \u20ac26.86 / \u20ac96.55 figures'}
+  ]}
+};
+const MONTH_IDS=Object.keys(MONTHS);
+let curMonth=MONTH_IDS[0];
+
 const jd=s=>new Date(s+'T00:00:00');
 const jdays=(a,b)=>Math.round((jd(b)-jd(a))/DAY_MS);
 const jfmt=s=>jd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const jfmtS=s=>jd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const jIn=s=>Math.ceil((jd(s)-new Date())/DAY_MS);
+const inLabel=s=>{const n=jIn(s);return n<0?'<span style="color:var(--muted)">paid</span>':n+' d';};
 const cLo=r=>r.charged, cHi=r=>r.chargedHi!=null?r.chargedHi:r.charged;
 const rng=(lo,hi)=>Math.abs(hi-lo)<0.01?eur2(lo):eur2(lo)+' – '+eur2(hi);
 const proj=r=>r.nextLo!=null?{lo:r.nextLo,hi:r.nextHi}
   :{lo:r.charged/jdays(r.start,r.end)*CYCLE_DAYS, hi:r.charged/jdays(r.start,r.end)*CYCLE_DAYS};
+/* A delta range can straddle zero, so each bound carries its own sign. */
+const signed=(lo,hi)=>{
+  if(Math.abs(lo)<0.01&&Math.abs(hi)<0.01) return 'no change';
+  const f=v=>(v>=0?'+':'−')+eur2(Math.abs(v));
+  return Math.abs(hi-lo)<0.01? f(lo) : f(lo)+' to '+f(hi);
+};
+
 let jlChart;
 
 function renderJuly(){
+  const ACTUALS=MONTHS[curMonth].lines;
   const t=ACTUALS.reduce((a,r)=>{const p=proj(r);
     a.nowLo+=cLo(r); a.nowHi+=cHi(r); a.nextLo+=p.lo; a.nextHi+=p.hi; a.net+=r.net||0;
     if(r.unconfirmed){a.revLo+=cLo(r);a.revHi+=cHi(r);} else {a.firmLo+=cLo(r);a.firmHi+=cHi(r);}
@@ -666,15 +725,20 @@ function renderJuly(){
   $('jl_review_s').textContent=ACTUALS.filter(r=>r.unconfirmed).length+' line(s) unresolved';
   $('jl_next').textContent=rng(t.nextLo,t.nextHi);
   const dLo=t.nextLo-t.nowLo, dHi=t.nextHi-t.nowHi;
-  $('jl_delta').textContent='+'+rng(dLo,dHi);
-  $('jl_delta_s').textContent='Change vs July · +'+(dLo/t.nowLo*100).toFixed(0)+'% to +'+(dHi/t.nowHi*100).toFixed(0)+'%';
+  $('jl_delta').textContent=signed(dLo,dHi);
+  $('jl_delta_s').textContent=(Math.abs(dLo)<0.01&&Math.abs(dHi)<0.01)
+    ? 'Nothing known to change next cycle'
+    : 'Change vs this cycle \u00b7 '+(dLo/t.nowLo*100).toFixed(0)+'% to '+(dHi/t.nowHi*100).toFixed(0)+'%';
 
   const dated=ACTUALS.filter(r=>r.nextPay).sort((a,b)=>jd(a.nextPay)-jd(b.nextPay));
-  if(dated[0]){ $('jl_due').textContent=jfmt(dated[0].nextPay);
-    $('jl_due_s').textContent=dated[0].name.split('—')[0].trim()+' · in '+jIn(dated[0].nextPay)+' days'; }
+  const due=dated.find(r=>jIn(r.nextPay)>=0)||dated[dated.length-1];
+  if(due){ const n=jIn(due.nextPay);
+    $('jl_due').textContent=jfmt(due.nextPay);
+    $('jl_due_s').textContent=due.name.split('—')[0].trim()+(n>=0?' · in '+n+' days':' · already paid'); }
+  else { $('jl_due').textContent='—'; $('jl_due_s').textContent='no dated renewals this cycle'; }
   $('jl_cal').innerHTML=dated.map(r=>{const p=proj(r);
     return '<tr><td><b>'+jfmt(r.nextPay)+'</b></td><td><span class="dot" style="background:'+r.color+'"></span>'
-      +(r.nextName||r.name)+'</td><td>'+rng(p.lo,p.hi)+'</td><td>'+jIn(r.nextPay)+' d</td>'
+      +(r.nextName||r.name)+'</td><td>'+rng(p.lo,p.hi)+'</td><td>'+inLabel(r.nextPay)+'</td>'
       +'<td style="text-align:left;color:var(--muted)">'+r.nextPayLabel+' · '+r.note+'</td></tr>';}).join('')
   +ACTUALS.filter(r=>!r.nextPay).map(r=>{const p=proj(r);
     return '<tr><td><span style="color:var(--muted)">no fixed date</span></td>'
@@ -694,6 +758,47 @@ function renderJuly(){
       plugins:{legend:{position:'bottom',labels:{color:'#1f1d1a',font:{size:11},padding:10}},
         tooltip:{callbacks:{label:c=>c.label+': '+eur2(c.raw)}}}}});
   } else { jlChart.data=jdata; jlChart.update(); }
+
+  const M=MONTHS[curMonth];
+  $('jl_title').textContent='Costs of '+M.label;
+  $('jl_stamp').textContent='\u2713 '+M.stamp;
+  const unres=ACTUALS.filter(r=>r.unconfirmed).length;
+  $('jl_chart_note').innerHTML='Cycle <b>'+M.range+'</b>. '
+    +(unres?'Plotted at the <b>lower bound</b> of each line \u2014 '+unres+' line still unresolved.'
+           :'All lines are confirmed invoiced amounts.')
+    +' OpenAI converted to EUR at the '+FX+' USD\u2192EUR rate.';
+  renderMoM();
+}
+
+/* Month-over-month across every recorded cycle, matched by service name. */
+function renderMoM(){
+  if(!$('jl_mom')) return;
+  const [b,a]=['2026-07','2026-08'];
+  const pick=(id,name)=>(MONTHS[id].lines.find(r=>r.name===name)
+    ||MONTHS[id].lines.find(r=>r.name.split('\u2014')[0].trim()===name.split('\u2014')[0].trim()));
+  const names=MONTHS[a].lines.map(r=>r.name);
+  let tLo=0,tHi=0,pLo=0,pHi=0;
+  $('jl_mom').innerHTML=names.map(nm=>{
+    const A=pick(a,nm), B=pick(b,nm);
+    const aLo=A?cLo(A):0, aHi=A?cHi(A):0, bLo=B?cLo(B):0, bHi=B?cHi(B):0;
+    tLo+=aLo; tHi+=aHi; pLo+=bLo; pHi+=bHi;
+    const dLo=aLo-bLo, dHi=aHi-bHi;
+    const flat=Math.abs(dLo)<0.01&&Math.abs(dHi)<0.01;
+    const mixed=dLo<0&&dHi>0;
+    const col=flat||mixed?'var(--muted)':(dLo>0?'var(--warn)':'var(--ok)');
+    const txt=signed(dLo,dHi);
+    return '<tr><td><span class="dot" style="background:'+(A||B).color+'"></span>'
+      +nm+'</td><td>'+(B?rng(bLo,bHi):'\u2014')+'</td><td><b>'+(A?rng(aLo,aHi):'\u2014')+'</b></td>'
+      +'<td style="color:'+col+';font-weight:700">'+txt+'</td></tr>';
+  }).join('')
+  +'<tr class="grand"><td>TOTAL</td><td>'+rng(pLo,pHi)+'</td><td class="accent">'+rng(tLo,tHi)+'</td>'
+  +'<td>'+signed(tLo-pLo,tHi-pHi)+'</td></tr>';
+  const at=(id,frag)=>MONTHS[id].lines.find(r=>r.name.indexOf(frag)===0);
+  $('jl_mom_note').innerHTML='<b>The swap:</b> OpenAI fell '
+    +eur2(cLo(at(b,'OpenAI'))-cLo(at(a,'OpenAI')))+' while n8n rose '
+    +eur2(cLo(at(a,'n8n'))-cLo(at(b,'n8n')))
+    +'. Those two nearly cancel \u2014 so whether August lands above or below July comes down entirely to '
+    +'which Meta figure is right.';
 }
 
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
@@ -719,6 +824,12 @@ function savePrefs(){ const p={}; KEYS.forEach(k=>{ if($(k))p[k]=$(k).value; });
 
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{savePrefs();render();}));
 $('reload').addEventListener('click',loadLive); $('reload2').addEventListener('click',loadLive);
+const monthSel=$('jl_month');
+monthSel.innerHTML=MONTH_IDS.map(id=>'<option value="'+id+'">'+MONTHS[id].label+'</option>').join('');
+monthSel.value=curMonth;
+monthSel.addEventListener('change',()=>{ curMonth=monthSel.value; renderJuly();
+  if(jlChart) jlChart.resize(); });
+
 loadPrefs(); render(); renderJuly(); loadLive();
 </script>
 </body>
